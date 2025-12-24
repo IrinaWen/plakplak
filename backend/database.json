@@ -1,0 +1,42 @@
+{
+  "users": {
+    "parent_1766421026761": {
+      "role": "parent",
+      "family_code": "AAA123"
+    },
+    "child_1766421056969": {
+      "role": "child",
+      "family_code": "AAA123"
+    },
+    "parent_1766421067921": {
+      "role": "parent",
+      "family_code": "AAA123"
+    },
+    "child_1766421087713": {
+      "role": "child",
+      "family_code": "AAA123"
+    }
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Читать книгу",
+      "description": "",
+      "time": "18:00",
+      "date": "2025-12-22",
+      "family_code": "AAA123",
+      "created_by": "parent_1766421026761",
+      "status": "completed",
+      "created_at": "2025-12-22T19:30:52.292606"
+    }
+  ],
+  "rewards": [
+    {
+      "id": 1,
+      "family_code": "AAA123",
+      "type": "star",
+      "reason": "Выполнено: Читать книгу",
+      "created_at": "2025-12-22T19:31:23.303022"
+    }
+  ]
+}

@@ -1,0 +1,531 @@
+/* css/style.css — обновлённая, лаконичная, приятная версия */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --primary: #4CAF50;
+    --primary-light: #66BB6A;
+    --secondary: #2196F3;
+    --accent: #FF9800;
+    --danger: #f44336;
+    --light: #f5f7fa;
+    --dark: #333;
+    --gray: #999;
+    --border: #e0e0e0;
+    --card-bg: #ffffff;
+    --shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    background-color: var(--light);
+    color: var(--dark);
+    font-size: 16px;
+    line-height: 1.5;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* === ROLE SELECTION === */
+.role-selection-screen {
+    padding: 20px;
+    max-width: 600px;
+    margin: 0 auto;
+}
+
+.role-container h1 {
+    text-align: center;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.subtitle {
+    text-align: center;
+    color: var(--gray);
+    margin-bottom: 32px;
+}
+
+.role-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.role-card {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.2s, box-shadow 0.2s;
+    cursor: pointer;
+}
+
+.role-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+.role-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    color: var(--primary);
+}
+
+.role-card[data-role="child"] .role-icon {
+    color: var(--secondary);
+}
+
+.role-select-btn {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    margin-top: 12px;
+    transition: background 0.2s;
+}
+
+.role-card[data-role="child"] .role-select-btn {
+    background: var(--secondary);
+}
+
+.role-select-btn:hover {
+    background: var(--primary-light);
+}
+
+.role-hint {
+    text-align: center;
+    margin-top: 24px;
+    color: var(--gray);
+    font-size: 14px;
+}
+
+/* === APP LAYOUT === */
+#app {
+    max-width: 600px;
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+.app-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+}
+
+.avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+}
+
+.user-details h3 {
+    font-size: 18px;
+    margin-bottom: 4px;
+}
+
+.role-badge {
+    background: var(--primary);
+    color: white;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#app .role-badge.child {
+    background: var(--secondary);
+}
+
+.icon-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    color: var(--dark);
+    cursor: pointer;
+}
+
+/* === NAVIGATION === */
+.main-nav ul {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+    padding: 0;
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    text-decoration: none;
+    color: var(--gray);
+    background: var(--card-bg);
+    border-radius: 12px;
+    font-size: 15px;
+    transition: all 0.2s;
+}
+
+.nav-item.active,
+.nav-item:hover {
+    color: var(--primary);
+    background: #e8f5e9;
+}
+
+.nav-item i {
+    font-size: 18px;
+}
+
+/* === PAGES === */
+.page {
+    padding: 16px 0;
+}
+
+.page-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.page-header h2 {
+    font-size: 22px;
+    color: var(--dark);
+}
+
+.today-date {
+    color: var(--gray);
+    font-size: 15px;
+}
+
+/* === CARDS & DASHBOARD === */
+.dashboard-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 16px;
+    margin: 24px 0;
+}
+
+.card {
+    background: var(--card-bg);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+    display: flex;
+    gap: 12px;
+}
+
+.card-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 20px;
+}
+
+.card-content h3 {
+    font-size: 14px;
+    color: var(--gray);
+    margin-bottom: 4px;
+}
+
+.card-value {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--dark);
+}
+
+.action-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.action-btn {
+    flex: 1;
+    min-width: 120px;
+    text-align: center;
+    padding: 12px;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    font-size: 15px;
+    transition: background 0.2s;
+}
+
+.action-btn:hover {
+    background: #f0f4f8;
+}
+
+.action-btn i {
+    margin-right: 6px;
+}
+
+/* === TASKS & REWARDS === */
+.task-item,
+.reward-item {
+    background: var(--card-bg);
+    padding: 16px;
+    border-radius: 12px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+}
+
+.task-meta {
+    display: flex;
+    gap: 12px;
+    margin-top: 8px;
+    font-size: 14px;
+}
+
+.status {
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    color: white;
+}
+
+.status.pending { background: #FF9800; }
+.status.completed { background: #4CAF50; }
+.status.waiting_confirmation { background: #2196F3; }
+
+.btn-small {
+    background: var(--primary);
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+.empty-state {
+    text-align: center;
+    color: var(--gray);
+    padding: 24px 0;
+}
+
+/* === MODALS === */
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s;
+}
+
+.modal-overlay.active {
+    opacity: 1;
+    visibility: visible;
+}
+
+.modal {
+    opacity: 0;
+    transform: scale(0.9);
+    transition: all 0.3s;
+}
+
+.modal.active {
+    opacity: 1;
+    transform: scale(1);
+}
+
+.modal-content {
+    background: white;
+    border-radius: 16px;
+    width: 90%;
+    max-width: 400px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 0;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal-header h3 {
+    font-size: 18px;
+}
+
+.modal-close {
+    background: none;
+    border: none;
+    font-size: 24px;
+    cursor: pointer;
+    color: var(--gray);
+}
+
+.form-group {
+    padding: 0 20px 16px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 6px;
+    font-weight: 500;
+}
+
+.form-group input,
+.form-group textarea,
+.form-group select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.form-row {
+    display: flex;
+    gap: 12px;
+    padding: 0 20px 16px;
+}
+
+.form-row .form-group {
+    padding: 0;
+    flex: 1;
+}
+
+.form-actions {
+    display: flex;
+    gap: 10px;
+    padding: 0 20px 20px;
+}
+
+.btn-primary,
+.btn-secondary {
+    flex: 1;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 16px;
+    cursor: pointer;
+    border: none;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-secondary {
+    background: #f0f0f0;
+    color: var(--dark);
+}
+
+/* === FLOATING BUTTON === */
+.floating-btn {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: white;
+    border: none;
+    font-size: 24px;
+    box-shadow: 0 4px 12px rgba(76, 175, 80, 0.4);
+    cursor: pointer;
+    z-index: 900;
+}
+
+/* === SETTINGS === */
+.settings-content {
+    padding: 0 16px;
+}
+
+.setting-item {
+    background: var(--card-bg);
+    padding: 18px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+    box-shadow: var(--shadow);
+}
+
+.setting-item h3 {
+    margin-bottom: 8px;
+}
+
+/* === NOTIFICATIONS === */
+.notification {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    padding: 14px 20px;
+    border-radius: 12px;
+    color: white;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+    z-index: 2000;
+    max-width: 320px;
+    animation: slideIn 0.3s ease;
+}
+
+.notification button {
+    background: none;
+    border: none;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    margin-left: 12px;
+}
+
+@keyframes slideIn {
+    from { transform: translateX(100%); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+}
+
+/* === ADAPTIVE === */
+@media (max-width: 480px) {
+    .role-card {
+        padding: 18px;
+    }
+
+    .card {
+        flex-direction: column;
+        text-align: center;
+    }
+
+    .nav-item span {
+        display: none;
+    }
+}   

@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FamilySchedule — MVP</title>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <!-- jsPDF -->
+     <!-- Telegram WebApp SDK (обязательно!) -->
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #f5f7fa; color: #333; padding: 16px; max-width: 600px; margin: 0 auto; position: relative; min-height: 100vh; }
+        .hidden { display: none !important; }
+        .role-screen, .app { padding: 20px; }
+        .btn { padding: 10px 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 16px; margin: 8px 0; display: inline-flex; align-items: center; gap: 6px; }
+        .btn-primary { background: #4CAF50; color: white; }
+        .btn-outline { background: transparent; border: 1px solid #4CAF50; color: #4CAF50; }
+        .form-group { margin: 12px 0; }
+        label { display: block; margin-bottom: 4px; font-weight: bold; }
+        input, textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .task-item, .reward-item { background: white; padding: 14px; border-radius: 10px; margin: 10px 0; box-shadow: 0 2px 6px rgba(0,0,0,0.08); }
+        .status { font-size: 12px; padding: 3px 8px; border-radius: 20px; color: white; margin-top: 6px; display: inline-block; }
+        .status.pending { background: #FF9800; }
+        .status.waiting_confirmation { background: #2196F3; }
+        .status.completed { background: #4CAF50; }
+        .notification { position: fixed; top: 20px; right: 20px; background: #4CAF50; color: white; padding: 12px 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); z-index: 1000; }
+        .nav { display: flex; gap: 8px; margin: 20px 0; flex-wrap: wrap; }
+        .nav-btn { flex: 1; min-width: 80px; text-align: center; padding: 10px; background: #e0e0e0; border-radius: 10px; cursor: pointer; font-size: 14px; }
+        .nav-btn.active { background: #4CAF50; color: white; }
+        .page { margin-top: 16px; }
+        h2 { margin: 16px 0; font-size: 20px; }
+        #user-info { margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid #eee; }
+        .empty-state { text-align: center; color: #888; padding: 20px 0; }
+        .stats-summary { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-bottom: 16px; }
+        .stats-row { display: flex; justify-content: space-between; padding: 6px 0; }
+        .stats-label { color: #666; }
+        .stats-value { font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<!-- Экран выбора роли -->
+<div id="role-screen" class="role-screen">
+    <h2>👋 Добро пожаловать!</h2>
+    <p>Выберите вашу роль:</p>
+    <button class="btn btn-primary" onclick="selectRole('parent')"><i class="fas fa-user-tie"></i> Я — родитель</button>
+    <button class="btn btn-outline" onclick="selectRole('child')"><i class="fas fa-child"></i> Я — ребёнок</button>
+</div>
+
+<!-- Основное приложение (изначально пустой, заполнится после ввода кода) -->
+<div id="app" class="app hidden"></div>
+
+<script>
+    const API_URL = 'http://127.0.0.1:5000';
+    let currentRole = null;
+    let currentUserId = null;
+
+    // === ВЫБОР РОЛИ ===
+    function selectRole(role) {
+        currentRole = role;
+        currentUserId = role + '_' + Date.now();
+        localStorage.setItem('role', currentRole);
+        localStorage.setItem('userId', currentUserId);
+        showFamilyCodeScreen(role);
+    }
+
+    function showFamilyCodeScreen(role) {
+        document.getElementById('role-screen').classList.add('hidden');
+        const appDiv = document.getElementById('app');
+        appDiv.classList.remove('hidden');
+        appDiv.innerHTML = `
+            <h2>${role === 'parent' ? 'Создайте семейный код' : 'Введите семейный код'}</h2>
+            <p style="color:#666; margin-bottom:16px;">
+                ${role === 'parent' 
+                    ? 'Этот код даст ребёнку доступ к вашему расписанию. Запомните его!' 
+                    : 'Попросите родителя назвать код и введите его здесь.'}
+            </p>
+            <div class="form-group">
+                <input type="text" id="family-code-input" placeholder="Например: ABC123" maxlength="10" style="text-transform: uppercase;">
+            </div>
+            <button class="btn btn-primary" onclick="submitFamilyCode()">${role === 'parent' ? 'Создать' : 'Присоединиться'}</button>
+            <button class="btn btn-outline" onclick="cancelFamilyCode()">Назад</button>
+        `;
+    }
+
+    function cancelFamilyCode() {
+        localStorage.removeItem('role');
+        localStorage.removeItem('userId');
+        localStorage.removeItem('familyCode');
+        document.getElementById('app').classList.add('hidden');
+        document.getElementById('role-screen').classList.remove('hidden');
+    }
+
+   async function submitFamilyCode() {
+    const code = document.getElementById('family-code-input').value.trim().toUpperCase();
+    if (!code || code.length < 3) {
+        showNotification('⚠️ Код должен быть от 3 символов', 'warning');
+        return;
+    }
+
+    // Получаем chat_id из Telegram
+    const chatId = telegramData?.user?.id || null;
+
+    try {
+        const res = await fetch(`${API_URL}/api/family/join`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                user_id: currentUserId,
+                role: currentRole,
+                family_code: code,
+                telegram_chat_id: chatId  // ← передаём chat_id
+            })
+        });
+
+        const data = await res.json();
+        if (data.ok) {
+            localStorage.setItem('familyCode', code);
+            renderApp();
+            loadAllData();
+        } else {
+            showNotification('❌ ' + (data.error || 'Не удалось подключиться'), 'error');
+        }
+    } catch (e) {
+        showNotification('⚠️ Сервер не отвечает', 'warning');
+    }
+}
+
+    // === ОСНОВНОЙ ИНТЕРФЕЙС ===
+    function renderApp() {
+        const appHtml = `
+            <div id="user-info">
+                <span id="role-label">Роль: —</span>
+                <span> • ID: <span id="user-id">—</span></span>
+                <span> • Семья: <span id="family-code">—</span></span>
+            </div>
+
+            <div class="nav">
+                <div class="nav-btn" onclick="showPage('tasks')">Задачи</div>
+                <div class="nav-btn" onclick="showPage('rewards')">Награды</div>
+                <div class="nav-btn" onclick="showPage('stats')">Статистика</div>
+                <div class="nav-btn" onclick="showPage('settings')">Настройки</div>
+            </div>
+
+            <div id="page-tasks" class="page">
+                <h2>📝 Задачи</h2>
+                <div id="tasks-actions" style="margin-bottom: 16px;"></div>
+                <div id="tasks-list">Загрузка...</div>
+            </div>
+
+            <div id="page-rewards" class="page hidden">
+                <h2>🏆 Награды</h2>
+                <div id="rewards-list">Загрузка...</div>
+            </div>
+
+            <div id="page-stats" class="page hidden">
+                <h2>📊 Статистика</h2>
+                <div id="stats-content">Загрузка...</div>
+                <button id="pdf-btn" class="btn btn-primary hidden" style="margin-top: 16px;">
+                    <i class="fas fa-file-pdf"></i> Экспорт в PDF
+                </button>
+            </div>
+
+            <div id="page-settings" class="page hidden">
+                <h2>⚙️ Настройки</h2>
+                <p>Семейный код: <strong><span id="settings-family-code">—</span></strong></p>
+                <p>Роль: <strong><span id="settings-role">—</span></strong></p>
+                <button class="btn btn-outline" onclick="resetRole()">Сменить роль</button>
+            </div>
+        `;
+        document.getElementById('app').innerHTML = appHtml;
+
+        document.getElementById('role-label').textContent = `Роль: ${currentRole === 'parent' ? 'Родитель' : 'Ребёнок'}`;
+        document.getElementById('user-id').textContent = currentUserId;
+        const code = localStorage.getItem('familyCode') || '—';
+        document.getElementById('family-code').textContent = code;
+        document.getElementById('settings-family-code').textContent = code;
+        document.getElementById('settings-role').textContent = currentRole === 'parent' ? 'Родитель' : 'Ребёнок';
+
+        if (currentRole === 'parent') {
+            document.getElementById('tasks-actions').innerHTML = 
+                '<button class="btn btn-primary" onclick="showAddTaskForm()"><i class="fas fa-plus"></i> Добавить задачу</button>';
+        }
+
+        showPage('tasks');
+    }
+
+    // === НАВИГАЦИЯ ===
+    function showPage(page) {
+        document.querySelectorAll('.page').forEach(p => p.classList.add('hidden'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('page-' + page).classList.remove('hidden');
+        document.querySelector(`.nav-btn[onclick*="${page}"]`).classList.add('active');
+
+        if (page === 'stats') {
+            loadStats();
+        } else if (page === 'rewards') {
+            loadRewards();
+        }
+    }
+
+    // === ЗАДАЧИ ===
+    async function loadTasks() {
+        const familyCode = localStorage.getItem('familyCode');
+        try {
+            const res = await fetch(`${API_URL}/api/tasks?family_code=${familyCode}&role=${currentRole}&user_id=${currentUserId}`);
+            const data = await res.json();
+            renderTasks(data.tasks || []);
+        } catch (e) {
+            showNotification('⚠️ Не удалось загрузить задачи', 'warning');
+        }
+    }
+
+function renderTasks(tasks) {
+    const el = document.getElementById('tasks-list');
+    if (tasks.length === 0) {
+        el.innerHTML = '<div class="empty-state"><p>Нет задач</p></div>';
+        return;
+    }
+
+    const isParent = currentRole === 'parent';
+
+    el.innerHTML = tasks.map(t => {
+        // Безопасное чтение статуса
+        const status = t.status || 'pending';
+        let statusText = 'Не выполнено';
+        let statusClass = 'pending';
+
+        if (status === 'waiting_confirmation') {
+            statusText = 'Ждёт подтверждения';
+            statusClass = 'waiting_confirmation';
+        } else if (status === 'completed') {
+            statusText = 'Выполнено';
+            statusClass = 'completed';
+        }
+
+        let buttons = '';
+
+        if (currentRole === 'child' && status === 'pending') {
+            buttons = `<br><button class="btn btn-primary" style="margin-top:10px;" onclick="completeTask(${t.id})">✅ Выполнил</button>`;
+        }
+
+        if (currentRole === 'parent' && status === 'waiting_confirmation') {
+            buttons = `<br><button class="btn btn-primary" style="margin-top:10px;" onclick="confirmTask(${t.id})">✅ Подтвердить</button>`;
+        }
+
+        return `
+            <div class="task-item">
+                <strong>${t.title}</strong><br>
+                <small>${t.time || ''} ${t.date || ''}</small><br>
+                <em>${t.description || ''}</em><br>
+                <span class="status ${statusClass}">${statusText}</span>
+                ${buttons}
+            </div>
+        `;
+    }).join('');
+}
+
+    function showAddTaskForm() {
+        if (currentRole !== 'parent') return;
+        const familyCode = localStorage.getItem('familyCode');
+        if (!familyCode) {
+            showNotification('⚠️ Нет семейного кода!', 'warning');
+            return;
+        }
+
+        document.getElementById('tasks-list').innerHTML = `
+            <div class="form-group">
+                <label>Название</label>
+                <input type="text" id="new-task-title" placeholder="Сделать уроки" required>
+            </div>
+            <div class="form-group">
+                <label>Дата</label>
+                <input type="date" id="new-task-date" value="${new Date().toISOString().split('T')[0]}" required>
+            </div>
+            <div class="form-group">
+                <label>Время</label>
+                <input type="time" id="new-task-time" value="18:00" required>
+            </div>
+            <div class="form-group">
+                <label>Описание</label>
+                <textarea id="new-task-desc" placeholder="Подробности..."></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="submitTask('${familyCode}')">Создать задачу</button>
+            <button class="btn btn-outline" onclick="loadTasks()">Отмена</button>
+        `;
+    }
+
+    async function submitTask(familyCode) {
+        const title = document.getElementById('new-task-title').value.trim();
+        const date = document.getElementById('new-task-date').value;
+        const time = document.getElementById('new-task-time').value;
+        const desc = document.getElementById('new-task-desc').value;
+        if (!title || !date || !time) {
+            showNotification('⚠️ Заполните все поля', 'warning');
+            return;
+        }
+
+        const task = {
+            title,
+            description: desc,
+            date,
+            time,
+            family_code: familyCode,
+            created_by: currentUserId,
+            status: 'pending'
+        };
+
+        try {
+            const res = await fetch(`${API_URL}/api/tasks/create`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(task)
+            });
+            if (res.ok) {
+                showNotification('✅ Задача создана!');
+                loadTasks();
+            } else {
+                showNotification('❌ Ошибка создания задачи', 'error');
+            }
+        } catch (e) {
+            showNotification('⚠️ Сервер не отвечает', 'warning');
+        }
+    }
+
+    async function completeTask(taskId) {
+        try {
+            const res = await fetch(`${API_URL}/api/tasks/${taskId}/complete`, { method: 'POST' });
+            if (res.ok) {
+                showNotification('✅ Задача отправлена на подтверждение!');
+                loadTasks();
+            } else {
+                showNotification('❌ Ошибка', 'error');
+            }
+        } catch (e) {
+            showNotification('⚠️ Сервер недоступен', 'warning');
+        }
+    }
+
+        async function confirmTask(taskId) {
+    try {
+        const res = await fetch(`${API_URL}/api/tasks/${taskId}/confirm`, { method: 'POST' });
+        if (res.ok) {
+            showNotification('✅ Задача подтверждена! Награда начислена.');
+            loadTasks();
+            if (currentRole === 'child') loadRewards(); // на всякий случай
+        } else {
+            const err = await res.json();
+            showNotification('❌ ' + (err.error || 'Ошибка подтверждения'), 'error');
+        }
+    } catch (e) {
+        showNotification('⚠️ Сервер недоступен', 'warning');
+    }
+}
+
+// Получаем данные пользователя из Telegram
+let telegramData = null;
+if (window.Telegram?.WebApp?.initDataUnsafe?.user) {
+    telegramData = window.Telegram.WebApp.initDataUnsafe;
+    console.log("Telegram user:", telegramData.user);
+    // telegramData.user.id — это и есть chat_id (для приватных чатов)
+}
+
+    // === НАГРАДЫ ===
+    async function loadRewards() {
+        const familyCode = localStorage.getItem('familyCode');
+        try {
+            const res = await fetch(`${API_URL}/api/rewards?family_code=${familyCode}&user_id=${currentUserId}`);
+            const data = await res.json();
+            const rewards = data.ok && data.rewards ? data.rewards : [];
+            const el = document.getElementById('rewards-list');
+            if (rewards.length === 0) {
+                el.innerHTML = '<div class="empty-state"><p>Еще нет наград 😢<br>Выполняй задачи!</p></div>';
+            } else {
+                el.innerHTML = rewards.map(r => `
+                    <div class="reward-item">
+                        <div style="font-size:28px; margin-bottom:10px;">
+                            ${r.type === 'star' ? '⭐' : r.type === 'medal' ? '🥇' : '🏆'}
+                        </div>
+                        <p><strong>${r.reason}</strong></p>
+                        <p style="color:#888; font-size:14px;">${new Date(r.created_at).toLocaleDateString('ru-RU')}</p>
+                    </div>
+                `).join('');
+            }
+        } catch (e) {
+            document.getElementById('rewards-list').innerHTML = '<div class="empty-state"><p>❌ Не удалось загрузить награды</p></div>';
+        }
+    }
+
+
+
+    // === СТАТИСТИКА И PDF ===
+    async function loadStats() {
+        const familyCode = localStorage.getItem('familyCode') || '—';
+        document.getElementById('stats-content').innerHTML = `
+            <div class="stats-summary">
+                <div class="stats-row"><span class="stats-label">Роль:</span> <span class="stats-value">${currentRole === 'parent' ? 'Родитель' : 'Ребёнок'}</span></div>
+                <div class="stats-row"><span class="stats-label">Семейный код:</span> <span class="stats-value">${familyCode}</span></div>
+                <div class="stats-row"><span class="stats-label">User ID:</span> <span class="stats-value">${currentUserId}</span></div>
+            </div>
+        `;
+
+        const pdfBtn = document.getElementById('pdf-btn');
+        if (currentRole === 'parent') {
+            pdfBtn.classList.remove('hidden');
+            pdfBtn.onclick = exportStatsToPDF;
+        } else {
+            pdfBtn.classList.add('hidden');
+        }
+    }
+
+    function exportStatsToPDF() {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF();
+        doc.setFontSize(20);
+        doc.text('FamilySchedule — Статистика', 20, 20);
+        doc.setFontSize(12);
+        doc.text(`Дата: ${new Date().toLocaleDateString('ru-RU')}`, 20, 30);
+        doc.setFontSize(14);
+        doc.text('Данные пользователя:', 20, 50);
+        doc.setFontSize(12);
+        doc.text(`• Роль: ${currentRole === 'parent' ? 'Родитель' : 'Ребёнок'}`, 25, 60);
+        doc.text(`• Семейный код: ${localStorage.getItem('familyCode') || '—'}`, 25, 70);
+        doc.text(`• User ID: ${currentUserId}`, 25, 80);
+        doc.text(`• Версия: MVP v1.0`, 25, 90);
+        doc.save(`FamilySchedule_статистика_${new Date().toISOString().slice(0,10)}.pdf`);
+    }
+
+    // === СМЕНА РОЛИ ===
+    function resetRole() {
+        if (confirm('Сменить роль?')) {
+            localStorage.removeItem('role');
+            localStorage.removeItem('userId');
+            localStorage.removeItem('familyCode');
+            document.getElementById('app').classList.add('hidden');
+            document.getElementById('role-screen').classList.remove('hidden');
+        }
+    }
+
+    // === УВЕДОМЛЕНИЯ ===
+    function showNotification(text, type = 'success') {
+        const colors = { success: '#4CAF50', warning: '#FF9800', error: '#f44336' };
+        const notif = document.createElement('div');
+        notif.className = 'notification';
+        notif.style.background = colors[type] || '#4CAF50';
+        notif.textContent = text;
+        document.body.appendChild(notif);
+        setTimeout(() => notif.remove(), 4000);
+    }
+
+    // === ИНИЦИАЛИЗАЦИЯ ===
+    document.addEventListener('DOMContentLoaded', () => {
+        const savedRole = localStorage.getItem('role');
+        const savedId = localStorage.getItem('userId');
+        const savedCode = localStorage.getItem('familyCode');
+        if (savedRole && savedId && savedCode) {
+            currentRole = savedRole;
+            currentUserId = savedId;
+            document.getElementById('role-screen').classList.add('hidden');
+            document.getElementById('app').classList.remove('hidden');
+            renderApp();
+            loadAllData();
+        }
+    });
+
+    // === ЗАГРУЗКА ВСЕХ ДАННЫХ ===
+    async function loadAllData() {
+        await loadTasks();
+        if (currentRole === 'child') {
+            await loadRewards();
+        }
+    }
+</script>
+</body>
+</html>
